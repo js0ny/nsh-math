@@ -44,8 +44,18 @@
                 rustfmt
                 clippy
                 pkg-config
+
+                # Web target
+                lld
+                wasm-pack
+                # Match nsh-gpu's exact wasm-bindgen version in nsh's generated workspace.
+                wasm-bindgen-cli_0_2_129
               ]
               ++ lib.optional isLinux nshPkg;
+
+            # Otherwise cc-rs uses the host CC and AR for zstd-sys, even on wasm32.
+            CC_wasm32_unknown_unknown = pkgs.lib.getExe' pkgs.llvmPackages.clang-unwrapped "clang";
+            AR_wasm32_unknown_unknown = pkgs.lib.getExe' pkgs.llvmPackages.llvm "llvm-ar";
 
             buildInputs = pkgs.lib.optionals isLinux nshPkg.buildInputs;
 
