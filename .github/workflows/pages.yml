@@ -1,0 +1,64 @@
+name: Build and deploy example
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-web:
+    name: Build web example
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Enable Nix cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check the example
+        run: nix develop --command nsh check example
+
+      - name: Run example tests
+        run: nix develop --command nsh test example
+
+      - name: Build web package
+        run: |
+          nix develop --command nsh package example --target web \
+            --out "$RUNNER_TEMP/nsh-math-web"
+          mkdir -p "$RUNNER_TEMP/nsh-math-site"
+          cp -a "$RUNNER_TEMP/nsh-math-web/nsh-math-example/." \
+            "$RUNNER_TEMP/nsh-math-site/"
+          touch "$RUNNER_TEMP/nsh-math-site/.nojekyll"
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/nsh-math-site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build-web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
