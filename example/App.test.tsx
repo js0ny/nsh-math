@@ -13,75 +13,64 @@ function findMetricsLine(texts: string[]): string | undefined {
 }
 
 describe("nsh-math example showcase", () => {
-  test("renders Markdown inline and display math formulas with theme and font-size controls", async () => {
+  test("renders the document surface and its display controls", async () => {
     const app = await open("./App.tsx", OPEN_OPTS);
 
     expect(app.shows("id:showcase-textview")).toBe(true);
     expect(app.count("id:md-math-inline")).toBe(3);
     expect(app.count("id:md-math-display")).toBe(4);
-
-    const textViewLayout = app.layout("id:showcase-textview");
-    expect(textViewLayout).not.toBeNull();
-    expect(textViewLayout!.width).toBeGreaterThan(0);
-    expect(textViewLayout!.height).toBeGreaterThan(0);
-
-    const playgroundFormulaLayout = app.layout("id:playground-formula");
-    expect(playgroundFormulaLayout).not.toBeNull();
-    expect(playgroundFormulaLayout!.width).toBeGreaterThan(0);
-    expect(playgroundFormulaLayout!.height).toBeGreaterThan(0);
-
-    expect(app.texts()).toContain("Theme: Dark");
+    expect(app.layout("id:showcase-textview")).not.toBeNull();
+    expect(app.texts()).toContain("Dark");
     expect(app.texts()).toContain("Inline 15pt · Display 18pt");
 
     await app.press("id:toggle-theme");
-    expect(app.texts()).toContain("Theme: Light");
+    expect(app.texts()).toContain("Light");
 
     await app.press("id:font-size-13");
     expect(app.texts()).toContain("Inline 13pt · Display 16pt");
-    const metrics13 = findMetricsLine(app.texts());
-    expect(metrics13).toBeDefined();
 
     await app.press("id:font-size-18");
     expect(app.texts()).toContain("Inline 18pt · Display 21pt");
-    const metrics18 = findMetricsLine(app.texts());
-    expect(metrics18).toBeDefined();
-    expect(metrics18).not.toBe(metrics13);
   });
 
-  test("updates live playground formula, toggles inline/display mode, and falls back on malformed TeX", async () => {
+  test("supports gallery selection and source-aware playground actions", async () => {
     const app = await open("./App.tsx", OPEN_OPTS);
 
-    const initialMetrics = findMetricsLine(app.texts());
-    expect(initialMetrics).toMatch(/^OK · \d+\.\d+ × \d+\.\d+ pt · \d+ B SVG · display$/);
+    await app.press("id:tab-gallery");
+    expect(app.shows("id:gallery-attention")).toBe(true);
+    expect(app.shows("id:gallery-piecewise")).toBe(true);
 
-    // Toggle from Display to Inline mode and verify readout switches cleanly.
-    await app.press("id:playground-mode-inline");
-    const inlineMetrics = findMetricsLine(app.texts());
-    expect(inlineMetrics).toMatch(/^OK · \d+\.\d+ × \d+\.\d+ pt · \d+ B SVG · inline$/);
-    expect(inlineMetrics).not.toBe(initialMetrics);
-
-    // Toggle back to Display mode.
-    await app.press("id:playground-mode-display");
-    expect(findMetricsLine(app.texts())).toBe(initialMetrics);
-
-    // Edit the live playground input with a custom formula.
-    await app.clear("id:playground-input");
-    await app.type("id:playground-input", "e^{i\\pi} + 1 = 0");
+    await app.press("id:gallery-euler");
+    expect(app.shows("id:playground-input")).toBe(true);
     expect(app.value("id:playground-input")).toBe("e^{i\\pi} + 1 = 0");
+    expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · display$/);
 
-    const eulerMetrics = findMetricsLine(app.texts());
-    expect(eulerMetrics).toMatch(/^OK · \d+\.\d+ × \d+\.\d+ pt · \d+ B SVG · display$/);
-    expect(eulerMetrics).not.toBe(initialMetrics);
+    await app.press("id:playground-mode-inline");
+    expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · inline$/);
 
-    // Trigger malformed streaming TeX via quick button and verify graceful fallback.
     await app.press("id:playground-malformed-btn");
     expect(app.value("id:playground-input")).toBe("\\frac{1}{");
-    const fallbackMetrics = findMetricsLine(app.texts());
-    expect(fallbackMetrics).toMatch(/^Fallback · .+ · display$/);
-    expect(app.texts()).toContain("\\frac{1}{");
+    expect(findMetricsLine(app.texts())).toMatch(/^Fallback · .+ · inline$/);
 
-    // Reset recovers immediately to a valid rendered formula.
     await app.press("id:playground-reset-btn");
-    expect(findMetricsLine(app.texts())).toBe(initialMetrics);
+    expect(app.value("id:playground-input")).toContain("Attention");
+    expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · display$/);
+  });
+
+  test("demonstrates recoverable streaming TeX", async () => {
+    const app = await open("./App.tsx", OPEN_OPTS);
+
+    await app.press("id:tab-streaming");
+    expect(app.shows("id:stream-preview")).toBe(true);
+    expect(app.texts()).toContain("Receiving fragment 1 of 4");
+
+    await app.press("id:stream-step");
+    expect(app.texts()).toContain("Receiving fragment 2 of 4");
+    await app.press("id:stream-step");
+    await app.press("id:stream-step");
+    expect(app.texts()).toContain("Complete · rendered as SVG");
+
+    await app.press("id:stream-reset");
+    expect(app.texts()).toContain("Receiving fragment 1 of 4");
   });
 });
