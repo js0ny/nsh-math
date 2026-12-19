@@ -1,0 +1,19 @@
+[package]
+name = "nsh-math"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+base64 = "0.23"
+nsh-core = "0.10.0"
+# Work around upstream nsh-testing 0.10.0 failing to compile against nsh-dev 0.10.1.
+nsh-dev = "=0.10.0"
+ratex-layout = "0.1.16"
+ratex-parser = "0.1.16"
+ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
+ratex-types = "0.1.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
