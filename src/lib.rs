@@ -1,3 +1,5 @@
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cjk_font;
 pub mod render;
 
 use nsh_core::element::ImageSrc;
@@ -11,6 +13,8 @@ pub use crate::render::{
 
 #[native_module("nsh-math")]
 fn native(registry: &mut Registry) {
+    #[cfg(not(target_arch = "wasm32"))]
+    cjk_font::ensure_unicode_font_env();
     registry.module::<MathRenderer>();
     registry.register::<MathFormula>();
 }
@@ -85,7 +89,8 @@ pub struct MathFormulaProps {
     pub font_size: Prop<Option<f32>>,
 }
 
-/// Renders a LaTeX formula as a vector SVG, falling back to raw TeX text while streaming or on error.
+/// Renders a LaTeX formula as a vector SVG (rasterised when it still needs font-backed text),
+/// falling back to raw TeX text while streaming or on error.
 #[component]
 pub fn MathFormula(props: MathFormulaProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let tex_copy = props.tex;
@@ -114,11 +119,14 @@ pub fn MathFormula(props: MathFormulaProps, _cx: Scope<NoEvent>) -> impl IntoEle
                 Ok(rendered) => {
                     let src = ImageSrc::from(rendered.data_uri)
                         .size(Size::new(px(rendered.width_pt), px(rendered.height_pt)));
-                    svg(src)
-                        .w(px(rendered.width_pt))
-                        .h(px(rendered.height_pt))
-                        .flex_none()
-                        .into_element()
+                    let (w, h) = (px(rendered.width_pt), px(rendered.height_pt));
+                    // nsh's vector svg() replay drops <text>, which ratex-svg emits for glyphs
+                    // it could not outline; image() rasterises via resvg with system fonts.
+                    if rendered.svg.contains("<text ") {
+                        image(src).w(w).h(h).flex_none().into_element()
+                    } else {
+                        svg(src).w(w).h(h).flex_none().into_element()
+                    }
                 }
                 Err(_) => text(source).into_element(),
             }
@@ -209,6 +217,26 @@ mod tests {
                 rendered.svg.contains("rgb(229,231,235)"),
                 "{tex}: expected parsed #rrggbbaa foreground colour in SVG"
             );
+        }
+    }
+
+    #[test]
+    fn renders_cjk_text_as_outlined_paths() {
+        let _guard = CACHE_TEST_LOCK.read().unwrap_or_else(|e| e.into_inner());
+        if std::env::var_os(cjk_font::UNICODE_FONT_ENV).is_none()
+            && cjk_font::discover_cjk_font_spec().is_none()
+        {
+            eprintln!("no outlineable CJK font installed; skipping CJK outline assertions");
+            return;
+        }
+        for (tex, display) in [
+            (r"\text{能量守恒 } E = mc^2", false),
+            (r"\frac{\text{分子}}{\text{分母}}", true),
+            (r"f(x) = \text{最大值}", false),
+        ] {
+            let rendered = render_tex_to_svg(tex, display, None, None)
+                .unwrap_or_else(|err| panic!("CJK formula `{tex}` failed: {err}"));
+            assert_valid_svg(&rendered, tex);
         }
     }
 

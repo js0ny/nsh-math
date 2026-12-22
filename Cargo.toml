@@ -17,3 +17,8 @@ ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
 ratex-types = "0.1.16"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Already in the graph via ratex-unicode-font; used to pick an outlineable CJK face for it.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ab_glyph = "0.2.33"
+fontdb = "0.23.0"

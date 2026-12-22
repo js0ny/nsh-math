@@ -885,7 +885,9 @@ dependencies = [
 name = "nsh-math"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
  "base64 0.23.1",
+ "fontdb",
  "nsh-core",
  "nsh-dev",
  "ratex-layout",

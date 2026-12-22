@@ -18,6 +18,7 @@ type Formula = {
 const HERO_TEX = "\\operatorname{Attention}(Q, K, V) = \\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V";
 const INITIAL_PLAYGROUND_TEX = HERO_TEX;
 const MALFORMED_STREAMING_TEX = "\\frac{1}{";
+const CJK_DISPLAY_TEX = "\\text{注意力} = \\frac{\\text{分子}}{\\text{分母}}";
 
 const DOCUMENT_MARKDOWN = `## A formula is still text
 
@@ -43,6 +44,14 @@ $$
 
 $$
 \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix} = \\begin{pmatrix} ax + by \\\\ cx + dy \\end{pmatrix}
+$$
+
+### 中文公式
+
+Chinese text inside math is outlined from a system CJK font, so $\\text{能量守恒：} E = mc^2$ stays crisp beside Latin symbols:
+
+$$
+${CJK_DISPLAY_TEX}
 $$
 `;
 
@@ -94,6 +103,14 @@ const FORMULAS: Formula[] = [
     tex: "f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}",
     display: true,
     note: "A useful stress case for grouped rows and relational operators.",
+  },
+  {
+    id: "cjk",
+    name: "中文标注",
+    category: "Mixed script",
+    tex: CJK_DISPLAY_TEX,
+    display: true,
+    note: "CJK glyphs outlined from a system font, still pure vector output.",
   },
 ];
 

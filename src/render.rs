@@ -241,6 +241,9 @@ fn render_uncached(
     resolved_color: ResolvedColor,
     font_size_pt: f32,
 ) -> Result<RenderedMath, MathError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::cjk_font::ensure_unicode_font_env();
+
     let nodes = ratex_parser::parse(tex).map_err(|err| MathError::Parse(err.to_string()))?;
 
     let options = LayoutOptions {

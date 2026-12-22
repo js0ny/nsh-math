@@ -17,8 +17,8 @@ describe("nsh-math example showcase", () => {
     const app = await open("./App.tsx", OPEN_OPTS);
 
     expect(app.shows("id:showcase-textview")).toBe(true);
-    expect(app.count("id:md-math-inline")).toBe(3);
-    expect(app.count("id:md-math-display")).toBe(4);
+    expect(app.count("id:md-math-inline")).toBe(4);
+    expect(app.count("id:md-math-display")).toBe(5);
     expect(app.layout("id:showcase-textview")).not.toBeNull();
     expect(app.texts()).toContain("Dark");
     expect(app.texts()).toContain("Inline 15pt · Display 18pt");
@@ -55,6 +55,25 @@ describe("nsh-math example showcase", () => {
     await app.press("id:playground-reset-btn");
     expect(app.value("id:playground-input")).toContain("Attention");
     expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · display$/);
+  });
+
+  test("typesets CJK text inside math", async () => {
+    const app = await open("./App.tsx", OPEN_OPTS);
+
+    expect(app.texts()).toContain("中文公式");
+
+    await app.press("id:tab-gallery");
+    expect(app.shows("id:gallery-cjk")).toBe(true);
+    expect(app.texts()).toContain("中文标注");
+
+    await app.press("id:gallery-cjk");
+    expect(app.value("id:playground-input")).toBe(
+      "\\text{注意力} = \\frac{\\text{分子}}{\\text{分母}}",
+    );
+    expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · display$/);
+
+    await app.press("id:playground-mode-inline");
+    expect(findMetricsLine(app.texts())).toMatch(/^OK · .+ · inline$/);
   });
 
   test("demonstrates recoverable streaming TeX", async () => {
